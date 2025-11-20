@@ -3,13 +3,13 @@ package com.example.baitap04;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.content.DialogInterface;
+import android.app.Dialog;
 import android.database.Cursor;
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Toast;
@@ -22,6 +22,7 @@ public class MainActivity extends AppCompatActivity {
     ListView listview1;
     ArrayList<NotesModel> noteList;
     NotesAdapter adapter;
+    Button buttonAddNote;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +33,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         listview1 = findViewById(R.id.Listview1);
+        buttonAddNote = findViewById(R.id.buttonAddNote);
         noteList = new ArrayList<>();
 
         // khởi tạo và tạo CSDL
@@ -43,18 +45,19 @@ public class MainActivity extends AppCompatActivity {
         // gọi hàm đọc dữ liệu
         databaseSQLite();
 
-        // 1. Ánh xạ Toolbar
-        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar);
-
-        // 2. Gán nó làm Action Bar chính thức
-        setSupportActionBar(toolbar);
+        buttonAddNote.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showDialogThem();
+            }
+        });
     }
 
     private void createDatabaseSQLite() {
         // Kiểm tra xem bảng đã có dữ liệu chưa
         Cursor cursor = databaseHandler.GetData("SELECT * FROM " + DatabaseHandler.TABLE_NOTES);
         if (cursor.getCount() == 0) {
-            // 🌟 SỬ DỤNG addNote() an toàn 🌟
+            // SỬ DỤNG addNote() an toàn
             databaseHandler.addNote("Ví dụ SQLite 1");
             databaseHandler.addNote("Ví dụ SQLite 2");
             databaseHandler.addNote("Ví dụ SQLite 3");
@@ -81,14 +84,10 @@ public class MainActivity extends AppCompatActivity {
             String noteName = cursor.getString(1);
 
             noteList.add(new NotesModel(id, noteName));
-
-            // Hiển thị Toast khi lấy từng hàng (chỉ để kiểm tra)
-//            Toast.makeText(this, noteName, Toast.LENGTH_SHORT).show();
         }
         cursor.close();
 
         // Gắn Adapter vào ListView
-        // custom layout cho item row
         if (adapter == null) {
             adapter = new NotesAdapter(this, R.layout.list_item_note, noteList);
             listview1.setAdapter(adapter);
@@ -98,93 +97,84 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void showDialogSuaCongViec(String currentName, int id) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Sửa ghi chú");
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_edit_note);
 
-        final EditText input = new EditText(this);
-        input.setText(currentName);
-        builder.setView(input);
+        EditText editTextNoteName = dialog.findViewById(R.id.editTextNoteName);
+        Button buttonUpdate = dialog.findViewById(R.id.buttonUpdate);
+        Button buttonCancel = dialog.findViewById(R.id.buttonCancel);
 
-        builder.setPositiveButton("Lưu", new DialogInterface.OnClickListener() {
+        editTextNoteName.setText(currentName);
+
+        buttonUpdate.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                String newName = input.getText().toString().trim();
+            public void onClick(View v) {
+                String newName = editTextNoteName.getText().toString().trim();
                 if (!newName.isEmpty()) {
                     databaseHandler.updateNote(id, newName);
                     Toast.makeText(MainActivity.this, "Đã cập nhật", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
                     databaseSQLite(); // Refresh list
                 } else {
                     Toast.makeText(MainActivity.this, "Nội dung không được để trống", Toast.LENGTH_SHORT).show();
                 }
             }
         });
-        builder.setNegativeButton("Hủy", new DialogInterface.OnClickListener() {
+
+        buttonCancel.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.cancel();
+            public void onClick(View v) {
+                dialog.dismiss();
             }
         });
 
-        builder.show();
+        dialog.show();
     }
-
 
     public void xacNhanXoa(final String name, final int id) {
         AlertDialog.Builder dialogXoa = new AlertDialog.Builder(this);
         dialogXoa.setMessage("Bạn có chắc chắn muốn xóa '" + name + "' không?");
-        dialogXoa.setPositiveButton("Có", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                databaseHandler.deleteNote(id);
-                Toast.makeText(MainActivity.this, "Đã xóa: " + name, Toast.LENGTH_SHORT).show();
-                databaseSQLite(); // Refresh list
-            }
+        dialogXoa.setPositiveButton("Có", (dialog, which) -> {
+            databaseHandler.deleteNote(id);
+            Toast.makeText(MainActivity.this, "Đã xóa: " + name, Toast.LENGTH_SHORT).show();
+            databaseSQLite(); // Refresh list
         });
         dialogXoa.setNegativeButton("Không", null);
         dialogXoa.show();
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_add, menu);
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.add_note) {
-            showDialogThem();
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     private void showDialogThem() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Thêm ghi chú");
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_add_note);
 
-        final EditText input = new EditText(this);
-        builder.setView(input);
+        EditText editTextNoteName = dialog.findViewById(R.id.editTextNoteName);
+        Button buttonAdd = dialog.findViewById(R.id.buttonAdd);
+        Button buttonCancel = dialog.findViewById(R.id.buttonCancel);
 
-        builder.setPositiveButton("Thêm", new DialogInterface.OnClickListener() {
+        buttonAdd.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                String noteName = input.getText().toString().trim();
+            public void onClick(View v) {
+                String noteName = editTextNoteName.getText().toString().trim();
                 if (!noteName.isEmpty()) {
                     databaseHandler.addNote(noteName);
                     Toast.makeText(MainActivity.this, "Đã thêm", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
                     databaseSQLite(); // Refresh list
                 } else {
                     Toast.makeText(MainActivity.this, "Nội dung không được để trống", Toast.LENGTH_SHORT).show();
                 }
             }
         });
-        builder.setNegativeButton("Hủy", new DialogInterface.OnClickListener() {
+
+        buttonCancel.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.cancel();
+            public void onClick(View v) {
+                dialog.dismiss();
             }
         });
 
-        builder.show();
+        dialog.show();
     }
 }
