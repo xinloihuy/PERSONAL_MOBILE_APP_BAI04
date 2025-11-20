@@ -1,0 +1,29 @@
+package com.example.baitap04;
+
+import java.io.Serializable;
+
+public class NotesModel implements Serializable {
+    private int IdNote;
+    private String NameNote;
+
+    public NotesModel(int IdNote, String nameNote) {
+        this.IdNote = IdNote;
+        this.NameNote = nameNote;
+    }
+
+    public int getIdNote() {
+        return IdNote;
+    }
+
+    public void setIdNote(int idNote) {
+        IdNote = idNote;
+    }
+
+    public String getNameNote() {
+        return NameNote;
+    }
+
+    public void setNameNote(String nameNote) {
+        NameNote = nameNote;
+    }
+}
